@@ -2,9 +2,8 @@
 
 Arduino firmware for a Seeed Studio XIAO ESP32S3 with one addressable ambient
 LED. The LED displays warm orange (RGB 255, 140, 0) at 40% brightness as soon
-as the board starts. Each valid BLE write updates the LED immediately at the
-same brightness. The last color stays lit through disconnects, and a reboot
-restores warm orange.
+as the board starts. It can mirror interior color received from DashKit and
+still accepts direct BLE RGB writes.
 
 ## Hardware
 
@@ -58,13 +57,51 @@ test with a BLE client, write hex bytes `FF 00 00` for red, `00 00 FF`
 for blue, or `00 00 00` to turn the pixel off. Writes of other lengths
 leave the LED color unchanged. Advertising resumes on disconnect.
 
+## Tesla interior ambient lighting
+
+The firmware also acts as a BLE central and subscribes to the DashKit CAN
+stream. It accepts the candidate `UI_ambientLightingCtrls` signal from Vehicle
+CAN bus 1, address `0x679`, with a payload of at least seven bytes. Each
+complete frame replaces the previous sample in notification order. The sample
+keeps unscaled RGB, uppercase `#RRGGBB`, masked brightness, raw byte 0, and the
+raw section mask together. Brightness is applied separately at the pixel, where
+values above 100% are capped at 100%. A consumer attached during a session
+receives the latest sample immediately.
+
+The most recent valid CAN update or direct RGB write controls the pixel. A
+direct write uses 40% brightness and becomes the fallback. If the DashKit
+session ends, the pixel restores that fallback or the original warm orange.
+Frames for other signals and incomplete frames leave the current sample alone.
+
+DashKit firmware must forward bus 1 address `0x679`. The client uses the
+existing read-only stream and sends no CAN filter or vehicle-control commands.
+The DashKit BLE format carries the numeric ID without the CAN frame-format bit,
+so an extended frame forwarded with the same numeric ID is indistinguishable
+from the intended standard frame. [DashKit packet encoder](https://github.com/softwiredtech/dashkit-firmware/blob/main/main/main.c).
+
+The signal layout is pending vehicle validation. Check frame forwarding and
+payload lengths while changing the vehicle's color and brightness, then verify
+the raw enable/effect and section values separately.
+
+## Host replay
+
+Build and run the replay test with a C++20 compiler from the repository root.
+
+```sh
+c++ -std=c++20 -Wall -Wextra -Werror tests/ambient_lighting_test.cpp \
+    dashkit_ambilight/src/ambient_lighting.cpp \
+    dashkit_ambilight/src/dashkit/dashkit_connection.cpp \
+    dashkit_ambilight/src/dashkit/dashkit_packet_parser.cpp -o ambient_lighting_test
+./ambient_lighting_test
+```
+
 ## HUD code reuse
 
-The BLE profile follows the HUD's separation of device name and GATT
-identifiers. Its NimBLE initialization policy for bonded LE Secure
-Connections, no-I/O Just Works pairing, and encryption and identity key
-distribution was ported to the Arduino peripheral API. The HUD's central
-connection state machine and CAN parser serve its DashKit telemetry path.
+The sources under `dashkit_ambilight/src/dashkit` come from HUD revision
+`22e6d0b386b3e55f0535682681b17770de8ae53a`. The connection state machine and CAN
+parser use local include paths for Arduino sketch builds. The central adapter
+shares the NimBLE host initialized by the Arduino peripheral and chains its
+host callbacks. Both roles use the HUD's bonded Just Works pairing policy.
 [HUD DashKit profile](https://github.com/philoh-dev/tesla-lilygo-head-up-display/blob/22e6d0b386b3e55f0535682681b17770de8ae53a/components/adapters/dashkit_ble/include/tesla_headup/adapters/dashkit_ble/dashkit_profile.hpp),
 [HUD NimBLE initialization](https://github.com/philoh-dev/tesla-lilygo-head-up-display/blob/22e6d0b386b3e55f0535682681b17770de8ae53a/components/adapters/esp_nimble/src/esp_nimble_central.cpp).
 

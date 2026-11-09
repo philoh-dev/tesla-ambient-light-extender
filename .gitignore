@@ -1,2 +1,4 @@
 build/
 build-*/
+/ambient_lighting_test
+/ambient_lighting_test.exe
