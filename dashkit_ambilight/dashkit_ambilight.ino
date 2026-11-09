@@ -7,8 +7,8 @@
 #include <algorithm>
 
 #include "dashkit_ble_profile.h"
-#include "src/ambient_lighting.hpp"
-#include "src/dashkit/esp_nimble_central.hpp"
+#include <ambient_lighting.hpp>
+#include <dashkit/esp_nimble_central.hpp>
 
 // Set to 1 for a four-channel SK6812 with one warm-white emitter.
 #ifndef AMBILIGHT_SK6812_RGBW

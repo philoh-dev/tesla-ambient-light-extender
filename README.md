@@ -21,9 +21,11 @@ shifter for a 5 V pixel that requires a 5 V logic signal.
 
 ## Build and upload
 
-Open `dashkit_ambilight/dashkit_ambilight.ino` in Arduino IDE, select
-**XIAO_ESP32S3**, and install the ESP32 board package and both libraries. The
-same setup works with Arduino CLI from the repository root.
+For Arduino IDE, place the repository in your sketchbook's `libraries` folder
+so the IDE can compile the code in `src/`. Install the ESP32 board package,
+FastLED, and NimBLE-Arduino, then open `dashkit_ambilight/dashkit_ambilight.ino`
+and select **XIAO_ESP32S3**. With Arduino CLI, run these commands from the
+repository root.
 
 ```sh
 arduino-cli core update-index --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
@@ -31,10 +33,10 @@ arduino-cli core install esp32:esp32@3.3.5 --additional-urls https://espressif.g
 arduino-cli lib install FastLED@3.10.9 NimBLE-Arduino@2.5.1
 
 # WS2812B
-arduino-cli compile --fqbn esp32:esp32:XIAO_ESP32S3 dashkit_ambilight
+arduino-cli compile --fqbn esp32:esp32:XIAO_ESP32S3 --library . dashkit_ambilight
 
 # SK6812 with a warm-white channel
-arduino-cli compile --fqbn esp32:esp32:XIAO_ESP32S3 --build-property compiler.cpp.extra_flags=-DAMBILIGHT_SK6812_RGBW=1 dashkit_ambilight
+arduino-cli compile --fqbn esp32:esp32:XIAO_ESP32S3 --library . --build-property compiler.cpp.extra_flags=-DAMBILIGHT_SK6812_RGBW=1 dashkit_ambilight
 ```
 
 For CLI upload, add `--upload --port COMx` to the compile command for your
@@ -89,15 +91,15 @@ Build and run the replay test with a C++20 compiler from the repository root.
 
 ```sh
 c++ -std=c++20 -Wall -Wextra -Werror tests/ambient_lighting_test.cpp \
-    dashkit_ambilight/src/ambient_lighting.cpp \
-    dashkit_ambilight/src/dashkit/dashkit_connection.cpp \
-    dashkit_ambilight/src/dashkit/dashkit_packet_parser.cpp -o ambient_lighting_test
+    src/ambient_lighting.cpp \
+    src/dashkit/dashkit_connection.cpp \
+    src/dashkit/dashkit_packet_parser.cpp -o ambient_lighting_test
 ./ambient_lighting_test
 ```
 
 ## HUD code reuse
 
-The sources under `dashkit_ambilight/src/dashkit` come from HUD revision
+The sources under `src/dashkit` come from HUD revision
 `22e6d0b386b3e55f0535682681b17770de8ae53a`. The connection state machine and CAN
 parser use local include paths for Arduino sketch builds. The central adapter
 shares the NimBLE host initialized by the Arduino peripheral and chains its

@@ -1,5 +1,5 @@
-#include "../dashkit_ambilight/src/ambient_lighting.hpp"
-#include "../dashkit_ambilight/src/dashkit/dashkit_profile.hpp"
+#include "../src/ambient_lighting.hpp"
+#include "../src/dashkit/dashkit_profile.hpp"
 
 #include <cassert>
 #include <chrono>
